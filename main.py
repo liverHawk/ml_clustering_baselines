@@ -25,6 +25,13 @@ def setup_error_log_file_handler(output_dir: Path, clustering_method: str, date:
     output_dir.mkdir(exist_ok=True)
     error_log_path = output_dir / "error.log"
     
+    # 既存のハンドラーをチェック（同じファイルパスのハンドラーが既に存在する場合は追加しない）
+    root_logger = logging.getLogger()
+    for handler in root_logger.handlers:
+        if isinstance(handler, logging.FileHandler) and handler.baseFilename == str(error_log_path.absolute()):
+            logger.debug(f"エラーログファイルハンドラーは既に設定されています: {error_log_path}")
+            return handler
+    
     # ファイルハンドラーを作成（ERRORレベル以上のみ）
     file_handler = logging.FileHandler(error_log_path, mode='a', encoding='utf-8')
     file_handler.setLevel(logging.ERROR)
@@ -37,7 +44,6 @@ def setup_error_log_file_handler(output_dir: Path, clustering_method: str, date:
     file_handler.setFormatter(formatter)
     
     # ルートロガーにハンドラーを追加（すべてのモジュールのエラーをキャッチ）
-    root_logger = logging.getLogger()
     root_logger.addHandler(file_handler)
     
     logger.info(f"エラーログファイルを設定しました: {error_log_path}")

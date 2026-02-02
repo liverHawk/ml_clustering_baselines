@@ -144,6 +144,9 @@ def sampling_data(df: pl.DataFrame, config: Config) -> pl.DataFrame:
     n_sampling = config.get("n_sampling")
     if n_sampling is None:
         n_sampling = 10
+    elif n_sampling == "all":
+        return df
+
     logger.debug(f"sampling_data: サンプリング数 = {n_sampling}")
     df_samples = []
     labels = df["Label"].unique().to_list()
