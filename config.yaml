@@ -1,11 +1,7 @@
-debug: false
-
+category_method: delete
+clustering_method: kmeans
 data_path: /home/ishibashi02/dataset/project/cleaned
 dataset_name: CICIDS2017_flow_improved
-
-category_method: delete
-normalize_method: min-max # min-max, z-score
-
-n_sampling: 10
-
-clustering_method: kmeans # dbscan, kmeans
+debug: false
+n_sampling: all
+normalize_method: delete

@@ -2,6 +2,8 @@ import yaml
 import subprocess
 from itertools import product
 
+from lib.db import save_failed_experiment
+
 # ベースとなる設定を読み込み
 params = yaml.load(open("config.yaml"), Loader=yaml.FullLoader)
 
@@ -42,6 +44,13 @@ for idx, combination in enumerate(combinations, 1):
         print(f"✓ [{idx}/{len(combinations)}] 完了\n")
     except subprocess.CalledProcessError as e:
         print(f"✗ [{idx}/{len(combinations)}] エラー: {e}\n")
+
+        # 失敗した実験を DB に保存
+        save_failed_experiment(
+            config_dict=current_params,
+            returncode=e.returncode,
+            error_message=str(e),
+        )
         continue
 
 print("=" * 80)

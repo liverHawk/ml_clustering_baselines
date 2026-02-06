@@ -1,3 +1,4 @@
+import resource
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -9,7 +10,10 @@ import coloredlogs
 from lib.config import Config
 from lib.data import load_data, preprocess_data, LABEL
 from lib.clustering import Clustering
+from lib.db import save_experiment_result
 
+size = 32 * 1024 * 1024 * 1024
+resource.setrlimit(resource.RLIMIT_AS, (size, size))
 # ロギング設定
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
@@ -189,7 +193,19 @@ def main():
             # 評価を実行して結果を取得
             logger.debug("main: 外部評価指標を計算中...")
             mapping_with_names, metrics_dict = clustering.evaluate(datetime_now, clustering_method)
-            
+
+            # DB に保存
+            try:
+                save_experiment_result(
+                    config_dict=config.get_all(),
+                    clustering_method=clustering_method,
+                    date=datetime_now,
+                    metrics_dict=metrics_dict,
+                    internal_metrics=internal_metrics,
+                )
+            except Exception:
+                logger.exception("main: k-means 実験結果の DB 保存に失敗しました")
+
             # 全ての結果を記録（内部評価指標も含める）
             result_row = {
                 **config.get_all(),  # configの内容
@@ -228,9 +244,24 @@ def main():
         clustering.set_date(datetime_now)
         logger.debug("main: fit_predictを実行中...")
         clustering.fit_predict()
+        logger.debug("main: 内部評価指標を計算中...")
+        internal_metrics = clustering.get_internal_metrics()
         logger.debug("main: 評価を実行中...")
         mapping_with_names, metrics_dict = clustering.evaluate(datetime_now, clustering_method)
         logger.debug(f"main: {clustering_method}実験完了")
+
+        # metrics_dict が None の場合は（evaluate 側で評価中断）DB 保存をスキップ
+        if metrics_dict is not None:
+            try:
+                save_experiment_result(
+                    config_dict=config.get_all(),
+                    clustering_method=clustering_method,
+                    date=datetime_now,
+                    metrics_dict=metrics_dict,
+                    internal_metrics=internal_metrics,
+                )
+            except Exception:
+                logger.exception("main: 実験結果の DB 保存に失敗しました")
 
     logger.info("=" * 80)
     logger.info("End clustering experiment")
