@@ -9,7 +9,7 @@ params = yaml.load(open("config.yaml"), Loader=yaml.FullLoader)
 
 # 変更したいパラメータの組み合わせ
 change_params = {
-    "normalize_method": ["min-max", "z-score", "delete"],
+    "normalize_method": ["min-max", "z-score"],
     "n_sampling": [10, 20, 30, 40, 50, "all"],
     "clustering_method": ["dbscan", "kmeans"],
 }

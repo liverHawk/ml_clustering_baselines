@@ -7,6 +7,7 @@ import logging
 
 from sqlalchemy import (
     create_engine,
+    text,
     Column,
     Integer,
     String,
@@ -46,6 +47,8 @@ class ExperimentResult(Base):
     homogeneity = Column(Float)
     completeness = Column(Float)
     v_measure = Column(Float)
+    purity = Column(Float)
+    entropy = Column(Float)
     n_true_labels = Column(Integer)
     n_pred_clusters = Column(Integer)
     n_noise = Column(Integer)
@@ -78,8 +81,19 @@ class FailedExperiment(Base):
 
 
 def init_db() -> None:
-    """テーブルが存在しなければ作成する。"""
+    """テーブルが存在しなければ作成する（簡易マイグレーション含む）。"""
     Base.metadata.create_all(bind=engine)
+
+    # 既存 DB への追記（ALTER TABLE ADD COLUMN）
+    # create_all は既存テーブルに列追加しないため、必要最小限だけ対応する
+    with engine.connect() as conn:
+        cols = conn.execute(text("PRAGMA table_info('experiment_results')")).fetchall()
+        existing = {row[1] for row in cols}  # row[1] = name
+        if "purity" not in existing:
+            conn.execute(text("ALTER TABLE experiment_results ADD COLUMN purity FLOAT"))
+        if "entropy" not in existing:
+            conn.execute(text("ALTER TABLE experiment_results ADD COLUMN entropy FLOAT"))
+        conn.commit()
 
 
 def save_experiment_result(
@@ -105,6 +119,8 @@ def save_experiment_result(
             homogeneity=metrics_dict.get("homogeneity"),
             completeness=metrics_dict.get("completeness"),
             v_measure=metrics_dict.get("v_measure"),
+            purity=metrics_dict.get("purity"),
+            entropy=metrics_dict.get("entropy"),
             n_true_labels=metrics_dict.get("n_true_labels"),
             n_pred_clusters=metrics_dict.get("n_pred_clusters"),
             n_noise=metrics_dict.get("n_noise"),

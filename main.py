@@ -1,3 +1,4 @@
+import json
 import resource
 from pathlib import Path
 import numpy as np
@@ -98,6 +99,21 @@ def plot_internal_metrics(results: list, output_dir: Path, date: str):
     
     logger.info("=== 内部評価指標のプロットを保存しました ===")
     logger.info(f"保存先: {output_path}")
+
+
+def _csv_safe_value(v):
+    """CSV/DataFrame 用にネストした値や numpy をスカラーに変換する。"""
+    if isinstance(v, (list, dict)):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, (np.integer, np.floating)):
+        return float(v) if isinstance(v, np.floating) else int(v)
+    return v
+
+
+def _csv_safe_row(row: dict) -> dict:
+    """1行分の辞書を CSV 出力可能な値だけに変換する。"""
+    return {k: _csv_safe_value(v) for k, v in row.items()}
+
 
 def main():
     logger.info("=" * 80)
@@ -206,13 +222,13 @@ def main():
             except Exception:
                 logger.exception("main: k-means 実験結果の DB 保存に失敗しました")
 
-            # 全ての結果を記録（内部評価指標も含める）
+            # 全ての結果を記録（内部評価指標も含める）。ネストは文字列化して CSV 対応
             result_row = {
                 **config.get_all(),  # configの内容
                 **metrics_dict,  # 外部評価指標
                 **internal_metrics,  # 内部評価指標
             }
-            all_results.append(result_row)
+            all_results.append(_csv_safe_row(result_row))
             logger.debug(f"main: n_clusters={n_clusters} の実験完了")
         
         # 結果をまとめてCSVに保存

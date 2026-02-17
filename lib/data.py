@@ -136,6 +136,18 @@ def category_processing(df: pl.DataFrame, config: Config) -> pl.DataFrame:
         pl.when(pl.col("Label").str.contains("Attempted")).then(pl.lit("BENIGN")).otherwise(pl.col("Label")).alias("Label")
     )
 
+    df_final = df_final.filter(
+        pl.col("Label") != "BENIGN"
+    )
+
+    df_final = df_final.filter(
+        pl.col("Label").is_in(config.get("clustering_labels"))
+    )
+
+    with open("label.txt", "w") as f:
+        for label in df_final.select("Label").unique().to_series().to_list():
+            f.write(f"- {label}\n")
+
     df_final = sampling_data(df_final, config)
     return df_final
 

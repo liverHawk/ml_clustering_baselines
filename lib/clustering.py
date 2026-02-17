@@ -247,6 +247,31 @@ class Clustering:
         homogeneity = metrics.homogeneity_score(y_true_numeric, self.y_pred)
         completeness = metrics.completeness_score(y_true_numeric, self.y_pred)
         v_measure = metrics.v_measure_score(y_true_numeric, self.y_pred)
+
+        # purity / entropy（ノイズ -1 を除いた混同行列 cm から計算）
+        purity = np.nan
+        entropy = np.nan
+        if cm is not None and cm.size > 0:
+            col_sums = cm.sum(axis=0)
+            total_assigned = int(col_sums.sum())
+            if total_assigned > 0:
+                # purity = (各クラスタで最頻ラベル数の合計) / (割り当て総数)
+                purity = float(cm.max(axis=0).sum() / total_assigned)
+
+                # entropy = クラスタサイズで重み付けした平均エントロピー（自然対数）
+                entropies = []
+                weights = []
+                for j in range(cm.shape[1]):
+                    n_j = int(col_sums[j])
+                    if n_j == 0:
+                        continue
+                    p = cm[:, j].astype(float) / n_j
+                    p = p[p > 0]
+                    ent_j = float(-(p * np.log(p)).sum())
+                    entropies.append(ent_j)
+                    weights.append(n_j)
+                if weights:
+                    entropy = float(np.average(entropies, weights=weights))
         
         logger.info("=== 評価指標 ===")
         logger.info(f"Adjusted Rand Index (ARI): {ari:.4f}")
@@ -254,6 +279,8 @@ class Clustering:
         logger.info(f"Homogeneity Score: {homogeneity:.4f}")
         logger.info(f"Completeness Score: {completeness:.4f}")
         logger.info(f"V-measure Score: {v_measure:.4f}")
+        logger.info(f"Purity: {purity:.4f}" if not np.isnan(purity) else "Purity: NaN")
+        logger.info(f"Entropy: {entropy:.4f}" if not np.isnan(entropy) else "Entropy: NaN")
         
         logger.info("=== クラスタとラベルのマッピング ===")
         for cluster_idx, label_name in sorted(mapping_with_names.items()):
@@ -272,6 +299,8 @@ class Clustering:
             "homogeneity": homogeneity,
             "completeness": completeness,
             "v_measure": v_measure,
+            "purity": purity,
+            "entropy": entropy,
             "n_true_labels": n_true_labels,
             "n_pred_clusters": n_pred_clusters,
             "n_noise": int(n_noise),

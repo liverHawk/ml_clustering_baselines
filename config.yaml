@@ -3,5 +3,19 @@ clustering_method: kmeans
 data_path: /home/ishibashi02/dataset/project/cleaned
 dataset_name: CICIDS2017_flow_improved
 debug: false
-n_sampling: all
-normalize_method: delete
+n_sampling: 1000
+normalize_method: min-max
+
+clustering_labels:
+  - Web Attack - XSS
+  - Infiltration
+  - Heartbleed
+  - Bot
+  - SSH-Patator
+  - Web Attack - Sql Injection
+  # - PortScan
+  - DoS Slowhttptest
+  - FTP-Patator
+  - DoS Hulk
+  - Web Attack - Brute Force
+  - DoS slowloris
